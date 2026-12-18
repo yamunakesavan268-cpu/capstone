@@ -1,0 +1,8 @@
+import {Router} from "express";import StudySession from "../models/StudySession.js";import auth from "../middleware/auth.js";
+const r=Router();r.use(auth);
+r.get("/",async(req,res,next)=>{try{res.json(await StudySession.find({user:req.userId}).sort({studyDate:1,reminderTime:1}));}catch(e){next(e)}});
+r.post("/",async(req,res,next)=>{try{const{subject,topic,studyDate,duration,reminderTime,status}=req.body;res.status(201).json(await StudySession.create({subject,topic,studyDate,duration,reminderTime,status,user:req.userId}));}catch(e){if(e.name==="ValidationError")return res.status(400).json({message:e.message});next(e)}});
+r.get("/:id",async(req,res,next)=>{try{const s=await StudySession.findOne({_id:req.params.id,user:req.userId});if(!s)return res.status(404).json({message:"Session not found"});res.json(s);}catch(e){next(e)}});
+r.put("/:id",async(req,res,next)=>{try{const allowed=["subject","topic","studyDate","duration","reminderTime","status"],updates=Object.fromEntries(Object.entries(req.body).filter(([k])=>allowed.includes(k)));const s=await StudySession.findOneAndUpdate({_id:req.params.id,user:req.userId},updates,{new:true,runValidators:true});if(!s)return res.status(404).json({message:"Session not found"});res.json(s);}catch(e){if(e.name==="ValidationError")return res.status(400).json({message:e.message});next(e)}});
+r.delete("/:id",async(req,res,next)=>{try{const s=await StudySession.findOneAndDelete({_id:req.params.id,user:req.userId});if(!s)return res.status(404).json({message:"Session not found"});res.json({message:"Deleted"});}catch(e){next(e)}});
+export default r;
